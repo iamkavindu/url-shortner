@@ -1,13 +1,18 @@
 package dev.iamkavindu.urlshortner.shorturl;
 
 import java.time.LocalDate;
-import java.util.UUID;
+import java.time.OffsetDateTime;
 
 public record ShortUrl(
-        UUID id,
+        long id,
         String shortCode,
         String originalUrl,
-        LocalDate createdAt,
+        OffsetDateTime createdAt,
         LocalDate expiresAt,
-        int clickCount,
-        String status) {}
+        long clickCount,
+        String status) {
+
+    public boolean isActive() {
+        return "ACTIVE".equals(status) && (expiresAt == null || !LocalDate.now().isAfter(expiresAt));
+    }
+}

@@ -14,11 +14,11 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
-import jakarta.annotation.security.PermitAll;
 import dev.iamkavindu.urlshortner.auth.AuthenticatedUser;
 import dev.iamkavindu.urlshortner.auth.User;
 import dev.iamkavindu.urlshortner.shorturl.ShortUrl;
 import dev.iamkavindu.urlshortner.shorturl.ShortUrlService;
+import jakarta.annotation.security.PermitAll;
 import java.util.Optional;
 
 @Route(value = "", layout = MainLayout.class)

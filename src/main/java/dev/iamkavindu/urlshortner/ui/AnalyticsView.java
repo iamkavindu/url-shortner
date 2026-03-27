@@ -10,10 +10,10 @@ import com.vaadin.flow.router.HasUrlParameter;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import jakarta.annotation.security.PermitAll;
 import dev.iamkavindu.urlshortner.analytics.ClickEvent;
 import dev.iamkavindu.urlshortner.analytics.ClickService;
 import dev.iamkavindu.urlshortner.auth.AuthenticatedUser;
+import jakarta.annotation.security.PermitAll;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
