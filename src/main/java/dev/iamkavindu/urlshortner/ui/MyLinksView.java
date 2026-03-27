@@ -20,6 +20,7 @@ import dev.iamkavindu.urlshortner.shorturl.ShortUrl;
 import dev.iamkavindu.urlshortner.shorturl.ShortUrlService;
 import jakarta.annotation.security.PermitAll;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 
 @PermitAll
 @Route(value = "my-links", layout = MainLayout.class)
@@ -29,9 +30,14 @@ public class MyLinksView extends VerticalLayout {
     private final ShortUrlService shortUrlService;
     private final transient User currentUser;
     private final Grid<ShortUrl> grid;
+    private final String baseUrl;
 
-    public MyLinksView(AuthenticatedUser authenticatedUser, ShortUrlService shortUrlService) {
+    public MyLinksView(
+            AuthenticatedUser authenticatedUser,
+            ShortUrlService shortUrlService,
+            @Value("${app.base-url}") String baseUrl) {
         this.shortUrlService = shortUrlService;
+        this.baseUrl = baseUrl;
         this.currentUser = authenticatedUser.get().orElseThrow();
 
         setSizeFull();
@@ -57,7 +63,7 @@ public class MyLinksView extends VerticalLayout {
                     HorizontalLayout layout = new HorizontalLayout();
                     layout.setAlignItems(Alignment.CENTER);
 
-                    String fullLink = "http://localhost:8080/" + url.shortCode();
+                    String fullLink = baseUrl + "/" + url.shortCode();
                     Anchor anchor = new Anchor(fullLink, url.shortCode());
                     anchor.setTarget("_blank");
 

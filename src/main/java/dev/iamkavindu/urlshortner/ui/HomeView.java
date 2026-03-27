@@ -19,7 +19,10 @@ import dev.iamkavindu.urlshortner.auth.User;
 import dev.iamkavindu.urlshortner.shorturl.ShortUrl;
 import dev.iamkavindu.urlshortner.shorturl.ShortUrlService;
 import jakarta.annotation.security.PermitAll;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Value;
 
 @Route(value = "", layout = MainLayout.class)
 @PageTitle("Dashboard - Shorten URL")
@@ -28,11 +31,15 @@ public class HomeView extends VerticalLayout {
 
     private final ShortUrlService shortUrlService;
     private final transient User currentUser;
+    private final String baseUrl;
 
-    public HomeView(AuthenticatedUser authenticatedUser, ShortUrlService shortUrlService) {
+    public HomeView(
+            AuthenticatedUser authenticatedUser,
+            ShortUrlService shortUrlService,
+            @Value("${app.base-url}") String baseUrl) {
         this.shortUrlService = shortUrlService;
+        this.baseUrl = baseUrl;
         Optional<User> userOpt = authenticatedUser.get();
-        // Since we protect views by default, user should be present unless it's an anonymous view
         this.currentUser = userOpt.orElse(null);
 
         setAlignItems(Alignment.CENTER);
@@ -91,6 +98,11 @@ public class HomeView extends VerticalLayout {
                 Notification.show("Please enter a URL").addThemeVariants(NotificationVariant.LUMO_ERROR);
                 return;
             }
+            if (!isValidUrl(urlInput.getValue())) {
+                Notification.show("Please enter a valid http or https URL")
+                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                return;
+            }
             if (currentUser == null) {
                 Notification.show("You must be logged in to shorten URLs")
                         .addThemeVariants(NotificationVariant.LUMO_ERROR);
@@ -100,7 +112,7 @@ public class HomeView extends VerticalLayout {
             ShortUrl shortUrl = shortUrlService.shorten(urlInput.getValue(), expiryPicker.getValue(), currentUser.id());
 
             // Assume the app domain is passed or constructed
-            String fullShortLink = "http://localhost:8080/" + shortUrl.shortCode();
+            String fullShortLink = baseUrl + "/" + shortUrl.shortCode();
             resultField.setValue(fullShortLink);
             resultLayout.setVisible(true);
 
@@ -110,5 +122,15 @@ public class HomeView extends VerticalLayout {
 
         container.add(formLayout, advancedSettings, resultLayout);
         add(container);
+    }
+
+    private static boolean isValidUrl(String value) {
+        try {
+            var uri = new URI(value);
+            var scheme = uri.getScheme();
+            return ("http".equals(scheme) || "https".equals(scheme)) && uri.getHost() != null;
+        } catch (URISyntaxException e) {
+            return false;
+        }
     }
 }

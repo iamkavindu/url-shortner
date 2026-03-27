@@ -13,6 +13,11 @@ spring:
     port: 1025
     from: noreply@url-shortner.dev
 
+  session:
+    store-type: jdbc
+    jdbc:
+      initialize-schema: never
+
 vaadin:
   launch-browser: true
 
