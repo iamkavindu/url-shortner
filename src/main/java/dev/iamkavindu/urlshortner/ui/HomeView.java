@@ -1,0 +1,114 @@
+package dev.iamkavindu.urlshortner.ui;
+
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.accordion.Accordion;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.Route;
+import jakarta.annotation.security.PermitAll;
+import dev.iamkavindu.urlshortner.auth.AuthenticatedUser;
+import dev.iamkavindu.urlshortner.auth.User;
+import dev.iamkavindu.urlshortner.shorturl.ShortUrl;
+import dev.iamkavindu.urlshortner.shorturl.ShortUrlService;
+import java.util.Optional;
+
+@Route(value = "", layout = MainLayout.class)
+@PageTitle("Dashboard - Shorten URL")
+@PermitAll
+public class HomeView extends VerticalLayout {
+
+    private final ShortUrlService shortUrlService;
+    private final transient User currentUser;
+
+    public HomeView(AuthenticatedUser authenticatedUser, ShortUrlService shortUrlService) {
+        this.shortUrlService = shortUrlService;
+        Optional<User> userOpt = authenticatedUser.get();
+        // Since we protect views by default, user should be present unless it's an anonymous view
+        this.currentUser = userOpt.orElse(null);
+
+        setAlignItems(Alignment.CENTER);
+        setPadding(true);
+
+        VerticalLayout container = new VerticalLayout();
+        container.setMaxWidth("600px");
+        container.setAlignItems(Alignment.STRETCH);
+
+        FormLayout formLayout = new FormLayout();
+
+        TextField urlInput = new TextField("Paste original URL here");
+        urlInput.setPlaceholder("https://example.com/very/long/url");
+        urlInput.setClearButtonVisible(true);
+        urlInput.setAutofocus(true);
+
+        Button shortenButton = new Button("Shorten URL");
+        shortenButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+
+        formLayout.add(urlInput, shortenButton);
+        formLayout.setColspan(urlInput, 2);
+        formLayout.setColspan(shortenButton, 2);
+
+        Accordion advancedSettings = new Accordion();
+        DatePicker expiryPicker = new DatePicker("Expiry Date (Optional)");
+        advancedSettings.add("Advanced Settings", expiryPicker);
+
+        VerticalLayout resultLayout = new VerticalLayout();
+        resultLayout.setVisible(false);
+        resultLayout.setPadding(false);
+
+        TextField resultField = new TextField("Your Short Link");
+        resultField.setReadOnly(true);
+        resultField.setWidthFull();
+
+        Button copyButton = new Button(VaadinIcon.COPY.create());
+        copyButton.addClickListener(e -> {
+            String code = resultField.getValue();
+            UI.getCurrent()
+                    .getPage()
+                    .executeJs("navigator.clipboard.writeText($0)", code)
+                    .then(r -> {
+                        Notification notification = Notification.show("Copied to clipboard!");
+                        notification.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+                    });
+        });
+
+        HorizontalLayout resultRow = new HorizontalLayout(resultField, copyButton);
+        resultRow.setWidthFull();
+        resultRow.setAlignItems(Alignment.BASELINE);
+
+        resultLayout.add(resultRow);
+
+        shortenButton.addClickListener(e -> {
+            if (urlInput.getValue().isBlank()) {
+                Notification.show("Please enter a URL").addThemeVariants(NotificationVariant.LUMO_ERROR);
+                return;
+            }
+            if (currentUser == null) {
+                Notification.show("You must be logged in to shorten URLs")
+                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                return;
+            }
+
+            ShortUrl shortUrl = shortUrlService.shorten(urlInput.getValue(), expiryPicker.getValue(), currentUser.id());
+
+            // Assume the app domain is passed or constructed
+            String fullShortLink = "http://localhost:8080/" + shortUrl.shortCode();
+            resultField.setValue(fullShortLink);
+            resultLayout.setVisible(true);
+
+            urlInput.clear();
+            expiryPicker.clear();
+        });
+
+        container.add(formLayout, advancedSettings, resultLayout);
+        add(container);
+    }
+}

@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: url-shortner
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/url_shortner
+    username: postgres
+    password: secret
+    driver-class-name: org.postgresql.Driver
+
+  mail:
+    host: localhost
+    port: 1025
+    from: noreply@url-shortner.dev
+
+vaadin:
+  launch-browser: true
+
+app:
+  base-url: http://localhost:8080
