@@ -46,14 +46,13 @@ src/main/java/dev/iamkavindu/urlshortner/
 ├── Application.java
 │
 ├── redirect/                    # Delivery — hot path, kept lean
-│   ├── RedirectController.java  # GET /{code} → 302 redirect
-│   └── RedirectService.java     # Cache-first short code resolution
+│   └── RedirectController.java  # GET /{code} → 302 redirect
 │
 ├── shorturl/                    # Feature — core URL management
 │   ├── ShortUrl.java            # Domain record (isExpired, getDisplayUrl)
 │   ├── ShortUrlRepository.java  # jOOQ queries
 │   ├── ShortUrlService.java     # create, delete, expire
-│   └── ShortCodeGenerator.java  # Base62 encoding of DB ID
+│   └── Base62.java              # Base62 encoding of DB ID
 │
 ├── analytics/                   # Feature — click tracking
 │   ├── ClickEvent.java
@@ -65,19 +64,18 @@ src/main/java/dev/iamkavindu/urlshortner/
 │   ├── AuthenticatedUser.java   # Vaadin helper — resolves current user in views
 │   ├── MagicLinkService.java    # Token generation and email dispatch
 │   ├── MagicLinkFilter.java     # Verifies token from request param
-│   ├── MagicLinkToken.java
-│   └── MagicLinkTokenRepository.java
+│   ├── MagicLinkTokenRepository.java
+│   ├── User.java
+│   └── UserRepository.java
 │
 ├── ui/                          # Delivery — Vaadin Flow views
 │   ├── MainLayout.java          # AppLayout shell with navigation
 │   ├── HomeView.java            # Shorten a URL
 │   ├── MyLinksView.java         # Manage owned links
+│   ├── AnalyticsView.java       # Per-link click analytics
 │   └── LoginView.java           # Magic link request form
 │
 └── infrastructure/              # Technical configuration
-    ├── CacheConfig.java         # Caffeine cache bean
-    ├── DatabaseConfig.java      # DSLContext, DataSource
-    └── MailConfig.java          # JavaMailSender
 ```
 
 ## Authentication Flow
@@ -94,10 +92,12 @@ This application uses **magic link** (passwordless) authentication — no passwo
 
 Schema is managed by Flyway. Migrations live in `src/main/resources/db/migration/` and follow the naming convention `V{n}__{Description}.sql`.
 
-| Migration                               | Description                                                                |
-|-----------------------------------------|----------------------------------------------------------------------------|
-| `V1__create_users_table.sql`            | `users` table — UUID PK, unique email, created_at                          |
-| `V2__create_magic_link_token_table.sql` | `magic_link_token` table — single-use UUID tokens with expiry, FK to users |
+| Migration                               | Description                                                                               |
+|-----------------------------------------|-------------------------------------------------------------------------------------------|
+| `V1__create_users_table.sql`            | `users` table — UUID PK, unique email, created_at                                         |
+| `V2__create_magic_link_token_table.sql` | `magic_link_token` table — single-use UUID tokens with expiry, FK to users                |
+| `V3__create_url_mapping_table.sql`      | `url_mapping` table — short_code, original_url, owner_id, expires_at, click_count, status |
+| `V4__create_click_event_table.sql`      | `click_event` table — short_code, clicked_at, referrer, user_agent                        |
 
 jOOQ type-safe classes are generated from the schema at build time into `target/generated-sources/jooq` — never edit them manually.
 

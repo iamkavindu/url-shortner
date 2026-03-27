@@ -50,7 +50,7 @@ public class AnalyticsView extends VerticalLayout implements HasUrlParameter<Str
         eventGrid.setSizeFull();
 
         eventGrid
-                .addColumn(e -> e.timestamp().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")))
+                .addColumn(e -> e.clickedAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")))
                 .setHeader("Time")
                 .setSortable(true);
 

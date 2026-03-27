@@ -1,6 +1,5 @@
 package dev.iamkavindu.urlshortner.analytics;
 
-import java.time.LocalDateTime;
-import java.util.UUID;
+import java.time.OffsetDateTime;
 
-public record ClickEvent(UUID id, String shortCode, LocalDateTime timestamp, String referrer, String userAgent) {}
+public record ClickEvent(long id, String shortCode, OffsetDateTime clickedAt, String referrer, String userAgent) {}
