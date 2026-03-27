@@ -22,7 +22,7 @@ magic link authentication, short-lived in-process caching, and type-safe SQL via
 | Schema migrations | Flyway                                                           |
 | Database          | PostgreSQL (production), Testcontainers PostgreSQL (dev/test)    |
 | Cache             | Caffeine                                                         |
-| Authentication    | Spring Security 7 + Spring Session 4 — magic link (passwordless) |
+| Authentication    | Spring Security 7 — magic link (passwordless)                    |
 | Build             | Maven                                                            |
 
 ## Architecture
@@ -76,6 +76,7 @@ src/main/java/dev/iamkavindu/urlshortner/
 │   └── LoginView.java           # Magic link request form
 │
 └── infrastructure/              # Technical configuration
+    └── CacheConfig.java         # Caffeine cache manager bean
 ```
 
 ## Authentication Flow
@@ -86,7 +87,7 @@ This application uses **magic link** (passwordless) authentication — no passwo
 2. A single-use UUID token is generated and stored in the database with a 15-minute expiry
 3. An email is sent containing a link: `https://host/auth/magic-link?token={uuid}`
 4. Clicking the link verifies and atomically consumes the token
-5. A session is created and persisted via Spring Session (JDBC-backed, PostgreSQL)
+5. A session is created (standard in-memory HTTP session)
 
 ## Database Schema
 
@@ -109,14 +110,19 @@ jOOQ type-safe classes are generated from the schema at build time into `target/
 
 ## Running Locally
 
-Clone the repository and run via the Spring Boot Maven plugin. Testcontainers will
-automatically start a PostgreSQL container:
+Clone the repository, start the dev services via Docker Compose, then run the app:
 
 ```bash
 git clone https://github.com/your-org/url-shortener.git
 cd url-shortener
+
+# Start PostgreSQL and Mailpit (SMTP)
+docker compose up -d
+
 ./mvnw spring-boot:run
 ```
+
+Mailpit's web UI (for inspecting the magic link emails in dev) is available at [http://localhost:8025](http://localhost:8025).
 
 Open [http://localhost:8080](http://localhost:8080) in your browser.
 

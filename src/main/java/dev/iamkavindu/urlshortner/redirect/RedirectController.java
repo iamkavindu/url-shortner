@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 @Controller
 public class RedirectController {
 
-    private static final String SHORT_CODE_PATTERN = "(?!login$|analytics$|error$)[0-9A-Za-z]{1,11}";
+    private static final String SHORT_CODE_PATTERN = "(?!login$|analytics|my-links$|error$)[0-9A-Za-z]{1,11}";
 
     private final ShortUrlService shortUrlService;
     private final ClickService clickService;

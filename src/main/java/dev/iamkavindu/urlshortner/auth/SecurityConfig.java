@@ -33,7 +33,7 @@ class SecurityConfig {
         http.authorizeHttpRequests(auth -> auth.requestMatchers("/auth/request-link", "/auth/magic-link")
                 .permitAll()
                 .requestMatchers(new RegexRequestMatcher(
-                        "/(?!login$|analytics$|error$)[0-9A-Za-z]{1,11}", HttpMethod.GET.name()))
+                        "/(?!login$|analytics|my-links$|error$)[0-9A-Za-z]{1,11}", HttpMethod.GET.name()))
                 .permitAll());
         http.addFilterBefore(magicLinkFilter, UsernamePasswordAuthenticationFilter.class);
         http.with(VaadinSecurityConfigurer.vaadin(), configurer -> {
