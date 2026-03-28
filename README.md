@@ -110,15 +110,20 @@ jOOQ type-safe classes are generated from the schema at build time into `target/
 
 ## Running Locally
 
-Clone the repository, start the dev services via Docker Compose, then run the app:
+Clone the repository, configure credentials, start the dev services, then run the app:
 
 ```bash
 git clone https://github.com/your-org/url-shortener.git
 cd url-shortener
 
-# Start PostgreSQL and Mailpit (SMTP)
+# Create your local credentials file (see Configuration for all variables)
+cp .env.example .env   # or create .env manually and populate it
+
+# Start PostgreSQL and Mailpit — Docker Compose reads .env automatically
 docker compose up -d
 
+# Export variables so the Spring Boot app can read them, then run
+export $(grep -v '^#' .env | xargs)
 ./mvnw spring-boot:run
 ```
 
@@ -152,9 +157,9 @@ spring:
     name: url-shortner
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/url_shortner
-    username: postgres
-    password: secret
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   mail:
@@ -169,17 +174,41 @@ app:
   base-url: http://localhost:8080
 ```
 
-For a full deployment, override the default values using [Spring Boot relaxed binding](https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.typesafe-configuration-properties.relaxed-binding.environment-variables) environment variables:
+### Managing credentials with `.env`
 
-| Environment Variable          | `application.yaml` key          | Purpose                                               |
-|-------------------------------|---------------------------------|-------------------------------------------------------|
-| `SPRING_DATASOURCE_URL`       | `spring.datasource.url`         | JDBC URL for the PostgreSQL database                  |
-| `SPRING_DATASOURCE_USERNAME`  | `spring.datasource.username`    | Database username                                     |
-| `SPRING_DATASOURCE_PASSWORD`  | `spring.datasource.password`    | Database password                                     |
-| `SPRING_MAIL_HOST`            | `spring.mail.host`              | SMTP server hostname                                  |
-| `SPRING_MAIL_PORT`            | `spring.mail.port`              | SMTP server port                                      |
-| `SPRING_MAIL_FROM`            | `spring.mail.from`              | From address used in login emails                     |
-| `APP_BASE_URL`                | `app.base-url`                  | Public base URL for magic link generation             |
+Database credentials are read from environment variables at startup. Create a `.env` file in the project root to manage them:
+
+```dotenv
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=url_shortner
+DB_USERNAME=postgres
+DB_PASSWORD=secret
+```
+
+**Application** — Spring Boot resolves `${...}` placeholders from the process environment. Export the variables before running the app:
+
+```bash
+# Linux / macOS
+export $(grep -v '^#' .env | xargs)
+./mvnw spring-boot:run
+```
+
+```powershell
+# Windows PowerShell
+Get-Content .env | ForEach-Object { if ($_ -notmatch '^#') { $k,$v = $_ -split '=',2; [System.Environment]::SetEnvironmentVariable($k,$v) } }
+./mvnw spring-boot:run
+```
+
+**Docker Compose** — Docker Compose automatically reads `.env` from the project root and substitutes `${VARIABLE}` references in `docker-compose.yaml`. No extra steps are needed beyond having the file present.
+
+| Variable      | Purpose                          | Used by                     |
+|---------------|----------------------------------|-----------------------------|
+| `DB_HOST`     | PostgreSQL hostname              | application                 |
+| `DB_PORT`     | PostgreSQL port                  | application                 |
+| `DB_NAME`     | Database name                    | application, Docker Compose |
+| `DB_USERNAME` | Database username                | application, Docker Compose |
+| `DB_PASSWORD` | Database password                | application, Docker Compose |
 
 ## Caching
 
