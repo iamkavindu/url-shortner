@@ -87,7 +87,8 @@ public class MyLinksView extends VerticalLayout {
 
         grid.addComponentColumn(url -> {
                     Span badge = new Span(url.status());
-                    badge.getElement().getThemeList().add("badge success"); // Should toggle based on status in real app
+                    badge.getElement().getThemeList().add("badge");
+                    badge.getElement().getThemeList().add(statusTheme(url.status()));
                     return badge;
                 })
                 .setHeader("Status");
@@ -117,6 +118,15 @@ public class MyLinksView extends VerticalLayout {
     private void refreshGrid() {
         List<ShortUrl> urls = shortUrlService.findByOwner(currentUser.id());
         grid.setItems(urls);
+    }
+
+    private static String statusTheme(String status) {
+        return switch (status) {
+            case "ACTIVE" -> "success";
+            case "EXPIRED" -> "contrast";
+            case "DELETED" -> "error";
+            default -> "contrast";
+        };
     }
 
     private void showDeleteConfirmation(ShortUrl url) {

@@ -61,7 +61,10 @@ public class MainLayout extends AppLayout {
 
             Button logoutButton = new Button("Log out", VaadinIcon.SIGN_OUT.create());
             logoutButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-            logoutButton.addClickListener(e -> authenticatedUser.logout());
+            logoutButton.addClickListener(e -> {
+                authenticatedUser.logout();
+                getUI().ifPresent(ui -> ui.navigate(LoginView.class));
+            });
 
             footer.add(avatar, logoutButton);
         } else {

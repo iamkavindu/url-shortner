@@ -169,17 +169,17 @@ app:
   base-url: http://localhost:8080
 ```
 
-For a full deployment, the following environment variables are required (sourced via `application.yaml` overrides or env injection):
+For a full deployment, override the default values using [Spring Boot relaxed binding](https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.typesafe-configuration-properties.relaxed-binding.environment-variables) environment variables:
 
-| Variable        | Purpose                                                                      |
-|-----------------|------------------------------------------------------------------------------|
-| `DB_URL`        | JDBC URL for the PostgreSQL database                                         |
-| `DB_USERNAME`   | Database username                                                            |
-| `DB_PASSWORD`   | Database password                                                            |
-| `MAIL_HOST`     | SMTP server hostname                                                         |
-| `MAIL_USERNAME` | SMTP username                                                                |
-| `MAIL_PASSWORD` | SMTP password                                                                |
-| `BASE_URL`      | Public base URL for magic link generation (default: `http://localhost:8080`) |
+| Environment Variable          | `application.yaml` key          | Purpose                                               |
+|-------------------------------|---------------------------------|-------------------------------------------------------|
+| `SPRING_DATASOURCE_URL`       | `spring.datasource.url`         | JDBC URL for the PostgreSQL database                  |
+| `SPRING_DATASOURCE_USERNAME`  | `spring.datasource.username`    | Database username                                     |
+| `SPRING_DATASOURCE_PASSWORD`  | `spring.datasource.password`    | Database password                                     |
+| `SPRING_MAIL_HOST`            | `spring.mail.host`              | SMTP server hostname                                  |
+| `SPRING_MAIL_PORT`            | `spring.mail.port`              | SMTP server port                                      |
+| `SPRING_MAIL_FROM`            | `spring.mail.from`              | From address used in login emails                     |
+| `APP_BASE_URL`                | `app.base-url`                  | Public base URL for magic link generation             |
 
 ## Caching
 
