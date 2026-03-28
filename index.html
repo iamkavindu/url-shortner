@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>URL Shortener Architecture</title>
+<style>
+  :root {
+    --color-bg: #ffffff;
+    --color-text: #1a1a18;
+    --color-text-secondary: #5f5e5a;
+    --color-border: rgba(0,0,0,0.15);
+    --color-surface: #f1efe8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-bg: #1c1c1a;
+      --color-text: #e8e6de;
+      --color-text-secondary: #9c9a92;
+      --color-border: rgba(255,255,255,0.15);
+      --color-surface: #2c2c2a;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--color-bg);
+    color: var(--color-text);
+    padding: 32px 24px;
+    min-height: 100vh;
+  }
+  h1 {
+    font-size: 18px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: var(--color-text);
+  }
+  p.sub {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+    margin-bottom: 24px;
+  }
+  .card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 16px;
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  svg { display: block; width: 100%; height: auto; }
+
+  /* --- SVG theme classes (mirrors the widget host) --- */
+  .t  { font-family: system-ui, sans-serif; font-size: 14px; font-weight: 400; fill: var(--color-text); }
+  .ts { font-family: system-ui, sans-serif; font-size: 12px; font-weight: 400; fill: var(--color-text-secondary); }
+  .th { font-family: system-ui, sans-serif; font-size: 14px; font-weight: 500; fill: var(--color-text); }
+  .arr { fill: none; stroke: var(--color-text-secondary); stroke-width: 1.5; }
+  .box { fill: var(--color-surface); stroke: var(--color-border); }
+
+  /* color ramp classes — light mode fills/strokes */
+  .c-purple > rect, .c-purple > circle, .c-purple > ellipse { fill: #EEEDFE; stroke: #534AB7; }
+  .c-purple .th { fill: #3C3489; }
+  .c-purple .ts { fill: #534AB7; }
+
+  .c-teal > rect, .c-teal > circle, .c-teal > ellipse { fill: #E1F5EE; stroke: #0F6E56; }
+  .c-teal .th { fill: #085041; }
+  .c-teal .ts { fill: #0F6E56; }
+
+  .c-coral > rect, .c-coral > circle, .c-coral > ellipse { fill: #FAECE7; stroke: #993C1D; }
+  .c-coral .th { fill: #712B13; }
+  .c-coral .ts { fill: #993C1D; }
+
+  .c-blue > rect, .c-blue > circle, .c-blue > ellipse { fill: #E6F1FB; stroke: #185FA5; }
+  .c-blue .th { fill: #0C447C; }
+  .c-blue .ts { fill: #185FA5; }
+
+  .c-green > rect, .c-green > circle, .c-green > ellipse { fill: #EAF3DE; stroke: #3B6D11; }
+  .c-green .th { fill: #27500A; }
+  .c-green .ts { fill: #3B6D11; }
+
+  .c-amber > rect, .c-amber > circle, .c-amber > ellipse { fill: #FAEEDA; stroke: #854F0B; }
+  .c-amber .th { fill: #633806; }
+  .c-amber .ts { fill: #854F0B; }
+
+  .c-gray > rect, .c-gray > circle, .c-gray > ellipse { fill: #F1EFE8; stroke: #5F5E5A; }
+  .c-gray .th { fill: #444441; }
+  .c-gray .ts { fill: #5F5E5A; }
+
+  @media (prefers-color-scheme: dark) {
+    .c-purple > rect, .c-purple > circle, .c-purple > ellipse { fill: #3C3489; stroke: #AFA9EC; }
+    .c-purple .th { fill: #CECBF6; } .c-purple .ts { fill: #AFA9EC; }
+
+    .c-teal > rect, .c-teal > circle, .c-teal > ellipse { fill: #085041; stroke: #5DCAA5; }
+    .c-teal .th { fill: #9FE1CB; } .c-teal .ts { fill: #5DCAA5; }
+
+    .c-coral > rect, .c-coral > circle, .c-coral > ellipse { fill: #712B13; stroke: #F0997B; }
+    .c-coral .th { fill: #F5C4B3; } .c-coral .ts { fill: #F0997B; }
+
+    .c-blue > rect, .c-blue > circle, .c-blue > ellipse { fill: #0C447C; stroke: #85B7EB; }
+    .c-blue .th { fill: #B5D4F4; } .c-blue .ts { fill: #85B7EB; }
+
+    .c-green > rect, .c-green > circle, .c-green > ellipse { fill: #27500A; stroke: #97C459; }
+    .c-green .th { fill: #C0DD97; } .c-green .ts { fill: #97C459; }
+
+    .c-amber > rect, .c-amber > circle, .c-amber > ellipse { fill: #633806; stroke: #EF9F27; }
+    .c-amber .th { fill: #FAC775; } .c-amber .ts { fill: #EF9F27; }
+
+    .c-gray > rect, .c-gray > circle, .c-gray > ellipse { fill: #444441; stroke: #B4B2A9; }
+    .c-gray .th { fill: #D3D1C7; } .c-gray .ts { fill: #B4B2A9; }
+
+    .th { fill: #e8e6de; }
+    .ts { fill: #9c9a92; }
+    .t  { fill: #e8e6de; }
+    .arr { stroke: #6b6966; }
+  }
+
+  .node { cursor: pointer; }
+  .node:hover > rect, .node:hover > circle { opacity: 0.85; }
+</style>
+</head>
+<body>
+<div style="max-width:800px;margin:0 auto;">
+  <h1>URL Shortener — Application Architecture</h1>
+  <p class="sub">Click any component to explore it. Built with Spring Boot 4, Vaadin Flow 25, jOOQ, and PostgreSQL.</p>
+  <div class="card">
+<svg viewBox="0 0 680 820" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+
+<text class="th" x="340" y="32" text-anchor="middle" font-size="15">URL Shortener — Application Architecture</text>
+
+<g class="c-gray">
+  <rect x="30" y="52" width="620" height="26" rx="8" stroke-width="0.5" opacity="0.5"/>
+  <text class="ts" x="340" y="65" text-anchor="middle">Delivery layer (Vaadin views + Spring MVC controller)</text>
+</g>
+
+<g class="node c-purple" title="LoginView: magic link request form">
+  <rect x="40" y="92" width="110" height="52" rx="8" stroke-width="0.5"/>
+  <text class="th" x="95" y="112" text-anchor="middle" dominant-baseline="central">LoginView</text>
+  <text class="ts" x="95" y="130" text-anchor="middle" dominant-baseline="central">Request magic link</text>
+</g>
+
+<g class="node c-purple" title="HomeView: shorten a URL">
+  <rect x="168" y="92" width="110" height="52" rx="8" stroke-width="0.5"/>
+  <text class="th" x="223" y="112" text-anchor="middle" dominant-baseline="central">HomeView</text>
+  <text class="ts" x="223" y="130" text-anchor="middle" dominant-baseline="central">Shorten a URL</text>
+</g>
+
+<g class="node c-purple" title="MyLinksView: manage owned links">
+  <rect x="296" y="92" width="110" height="52" rx="8" stroke-width="0.5"/>
+  <text class="th" x="351" y="112" text-anchor="middle" dominant-baseline="central">MyLinksView</text>
+  <text class="ts" x="351" y="130" text-anchor="middle" dominant-baseline="central">Manage owned links</text>
+</g>
+
+<g class="node c-purple" title="AnalyticsView: per-link click stats">
+  <rect x="424" y="92" width="110" height="52" rx="8" stroke-width="0.5"/>
+  <text class="th" x="479" y="112" text-anchor="middle" dominant-baseline="central">AnalyticsView</text>
+  <text class="ts" x="479" y="130" text-anchor="middle" dominant-baseline="central">Per-link click stats</text>
+</g>
+
+<g class="node c-coral" title="RedirectController: GET /{code} → 302">
+  <rect x="552" y="92" width="118" height="52" rx="8" stroke-width="0.5"/>
+  <text class="th" x="611" y="112" text-anchor="middle" dominant-baseline="central">RedirectController</text>
+  <text class="ts" x="611" y="130" text-anchor="middle" dominant-baseline="central">GET /{code} → 302</text>
+</g>
+
+<line x1="95" y1="144" x2="95" y2="220" class="arr" marker-end="url(#arrow)"/>
+<line x1="223" y1="144" x2="223" y2="220" class="arr" marker-end="url(#arrow)"/>
+<line x1="351" y1="144" x2="310" y2="220" class="arr" marker-end="url(#arrow)"/>
+<line x1="479" y1="144" x2="479" y2="220" class="arr" marker-end="url(#arrow)"/>
+<path d="M611 144 L611 180 L310 180 L310 220" fill="none" stroke="#888780" stroke-width="1" marker-end="url(#arrow)"/>
+<path d="M611 144 L611 180 L479 180 L479 220" fill="none" stroke="#888780" stroke-width="1" marker-end="url(#arrow)"/>
+
+<g class="c-gray">
+  <rect x="30" y="160" width="190" height="20" rx="6" stroke-width="0.5" opacity="0.5"/>
+  <text class="ts" x="125" y="174" text-anchor="middle">Auth</text>
+</g>
+
+<g class="node c-teal" title="MagicLinkFilter: validates token from request param">
+  <rect x="40" y="184" width="130" height="44" rx="8" stroke-width="0.5"/>
+  <text class="th" x="105" y="204" text-anchor="middle" dominant-baseline="central">MagicLinkFilter</text>
+  <text class="ts" x="105" y="220" text-anchor="middle" dominant-baseline="central">Validate token</text>
+</g>
+
+<line x1="105" y1="228" x2="105" y2="250" class="arr" marker-end="url(#arrow)"/>
+
+<g class="node c-teal" title="SecurityConfig: Spring Security filter chain with Vaadin configurer">
+  <rect x="40" y="250" width="130" height="44" rx="8" stroke-width="0.5"/>
+  <text class="th" x="105" y="270" text-anchor="middle" dominant-baseline="central">SecurityConfig</text>
+  <text class="ts" x="105" y="286" text-anchor="middle" dominant-baseline="central">Spring Security chain</text>
+</g>
+
+<g class="c-gray">
+  <rect x="190" y="208" width="460" height="20" rx="6" stroke-width="0.5" opacity="0.5"/>
+  <text class="ts" x="420" y="222" text-anchor="middle">Application services (no delivery/HTTP dependencies)</text>
+</g>
+
+<g class="node c-blue" title="MagicLinkService: token generation, email dispatch, rate limiting">
+  <rect x="40" y="308" width="150" height="56" rx="8" stroke-width="0.5"/>
+  <text class="th" x="115" y="328" text-anchor="middle" dominant-baseline="central">MagicLinkService</text>
+  <text class="ts" x="115" y="348" text-anchor="middle" dominant-baseline="central">Token gen, email, rate limit</text>
+</g>
+
+<g class="node c-blue" title="ShortUrlService: create, delete, expire URLs with Base62 encoding">
+  <rect x="210" y="230" width="150" height="56" rx="8" stroke-width="0.5"/>
+  <text class="th" x="285" y="250" text-anchor="middle" dominant-baseline="central">ShortUrlService</text>
+  <text class="ts" x="285" y="268" text-anchor="middle" dominant-baseline="central">Create, delete, expire URLs</text>
+</g>
+
+<g class="node c-blue" title="ClickService: record and query click analytics">
+  <rect x="380" y="230" width="130" height="56" rx="8" stroke-width="0.5"/>
+  <text class="th" x="445" y="250" text-anchor="middle" dominant-baseline="central">ClickService</text>
+  <text class="ts" x="445" y="268" text-anchor="middle" dominant-baseline="central">Record, count, query</text>
+</g>
+
+<g class="node c-amber" title="Caffeine Cache: short-url cache, 10-minute TTL, max 10,000 entries">
+  <rect x="530" y="230" width="120" height="56" rx="8" stroke-width="0.5"/>
+  <text class="th" x="590" y="250" text-anchor="middle" dominant-baseline="central">Caffeine Cache</text>
+  <text class="ts" x="590" y="268" text-anchor="middle" dominant-baseline="central">short-url, 10 min TTL</text>
+</g>
+
+<path d="M530 258 L510 258 L360 258" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+
+<line x1="115" y1="364" x2="115" y2="440" class="arr" marker-end="url(#arrow)"/>
+<line x1="285" y1="286" x2="285" y2="440" class="arr" marker-end="url(#arrow)"/>
+<line x1="445" y1="286" x2="445" y2="440" class="arr" marker-end="url(#arrow)"/>
+
+<g class="c-gray">
+  <rect x="30" y="420" width="620" height="20" rx="6" stroke-width="0.5" opacity="0.5"/>
+  <text class="ts" x="340" y="434" text-anchor="middle">Repository layer (jOOQ — type-safe SQL, generated from Flyway migrations)</text>
+</g>
+
+<g class="node c-green" title="UserRepository: findOrCreate upsert via ON CONFLICT DO UPDATE">
+  <rect x="40" y="452" width="130" height="56" rx="8" stroke-width="0.5"/>
+  <text class="th" x="105" y="472" text-anchor="middle" dominant-baseline="central">UserRepository</text>
+  <text class="ts" x="105" y="490" text-anchor="middle" dominant-baseline="central">findOrCreate upsert</text>
+</g>
+
+<g class="node c-green" title="TokenRepository: atomic consumeToken marks used in single SQL statement">
+  <rect x="185" y="452" width="150" height="56" rx="8" stroke-width="0.5"/>
+  <text class="th" x="260" y="472" text-anchor="middle" dominant-baseline="central">TokenRepository</text>
+  <text class="ts" x="260" y="490" text-anchor="middle" dominant-baseline="central">Atomic consumeToken</text>
+</g>
+
+<g class="node c-green" title="ShortUrlRepository: inserts row, gets auto-generated ID, encodes to Base62 short code">
+  <rect x="350" y="452" width="140" height="56" rx="8" stroke-width="0.5"/>
+  <text class="th" x="420" y="472" text-anchor="middle" dominant-baseline="central">ShortUrlRepository</text>
+  <text class="ts" x="420" y="490" text-anchor="middle" dominant-baseline="central">Base62 on insert ID</text>
+</g>
+
+<g class="node c-green" title="ClickRepository: insert click events, count by short code, fetch ordered by time">
+  <rect x="505" y="452" width="135" height="56" rx="8" stroke-width="0.5"/>
+  <text class="th" x="572" y="472" text-anchor="middle" dominant-baseline="central">ClickRepository</text>
+  <text class="ts" x="572" y="490" text-anchor="middle" dominant-baseline="central">Insert, count, fetch</text>
+</g>
+
+<line x1="105" y1="508" x2="105" y2="570" class="arr" marker-end="url(#arrow)"/>
+<line x1="260" y1="508" x2="260" y2="570" class="arr" marker-end="url(#arrow)"/>
+<line x1="420" y1="508" x2="420" y2="570" class="arr" marker-end="url(#arrow)"/>
+<line x1="572" y1="508" x2="572" y2="570" class="arr" marker-end="url(#arrow)"/>
+
+<g class="c-gray">
+  <rect x="30" y="570" width="620" height="106" rx="12" stroke-width="0.5"/>
+  <text class="th" x="340" y="592" text-anchor="middle" dominant-baseline="central">PostgreSQL</text>
+</g>
+
+<g class="node c-gray" title="users table: uuid PK, unique email, created_at">
+  <rect x="50" y="604" width="110" height="52" rx="6" stroke-width="0.5"/>
+  <text class="th" x="105" y="624" text-anchor="middle" dominant-baseline="central">users</text>
+  <text class="ts" x="105" y="642" text-anchor="middle" dominant-baseline="central">uuid, email</text>
+</g>
+
+<g class="node c-gray" title="magic_link_token: token UUID PK, user_id FK, expires_at, used boolean">
+  <rect x="178" y="604" width="150" height="52" rx="6" stroke-width="0.5"/>
+  <text class="th" x="253" y="624" text-anchor="middle" dominant-baseline="central">magic_link_token</text>
+  <text class="ts" x="253" y="642" text-anchor="middle" dominant-baseline="central">token, user_id, expires_at</text>
+</g>
+
+<g class="node c-gray" title="url_mapping: short_code, original_url, owner_id FK, expires_at, click_count, status">
+  <rect x="346" y="604" width="140" height="52" rx="6" stroke-width="0.5"/>
+  <text class="th" x="416" y="624" text-anchor="middle" dominant-baseline="central">url_mapping</text>
+  <text class="ts" x="416" y="642" text-anchor="middle" dominant-baseline="central">short_code, original_url</text>
+</g>
+
+<g class="node c-gray" title="click_event: id, short_code, clicked_at, referrer, user_agent">
+  <rect x="504" y="604" width="130" height="52" rx="6" stroke-width="0.5"/>
+  <text class="th" x="569" y="624" text-anchor="middle" dominant-baseline="central">click_event</text>
+  <text class="ts" x="569" y="642" text-anchor="middle" dominant-baseline="central">short_code, referrer</text>
+</g>
+
+<g class="node c-coral" title="JavaMailSender sends magic link emails via SMTP. Mailpit used in dev.">
+  <rect x="30" y="700" width="200" height="52" rx="8" stroke-width="0.5"/>
+  <text class="th" x="130" y="720" text-anchor="middle" dominant-baseline="central">JavaMailSender → SMTP</text>
+  <text class="ts" x="130" y="738" text-anchor="middle" dominant-baseline="central">Mailpit (dev) / prod SMTP</text>
+</g>
+
+<path d="M115 364 L115 390 L40 390 L40 700" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+
+<!-- Legend -->
+<rect x="270" y="698" width="380" height="100" rx="8" fill="none" stroke="#B4B2A9" stroke-width="0.5"/>
+<text class="th" x="460" y="718" text-anchor="middle">Legend</text>
+<rect x="286" y="728" width="14" height="10" rx="3" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+<text class="ts" x="306" y="738">Vaadin UI views</text>
+<rect x="286" y="746" width="14" height="10" rx="3" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text class="ts" x="306" y="756">Auth / security</text>
+<rect x="286" y="764" width="14" height="10" rx="3" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text class="ts" x="306" y="774">Services</text>
+<rect x="400" y="728" width="14" height="10" rx="3" fill="#EAF3DE" stroke="#3B6D11" stroke-width="0.5"/>
+<text class="ts" x="420" y="738">Repositories (jOOQ)</text>
+<rect x="400" y="746" width="14" height="10" rx="3" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text class="ts" x="420" y="756">Caching</text>
+<rect x="400" y="764" width="14" height="10" rx="3" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
+<text class="ts" x="420" y="774">External / controller</text>
+</svg>
+  </div>
+</div>
+</body>
+</html>
