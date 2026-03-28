@@ -30,6 +30,8 @@ magic link authentication, short-lived in-process caching, and type-safe SQL via
 This project follows [Tomato Architecture](https://tomato-architecture.github.io/) — a pragmatic,
 framework-embracing approach with strict feature-based modularity and no unnecessary abstraction layers.
 
+A high-level architecture diagram is published at **[https://iamkavindu.github.io/url-shortner/](https://iamkavindu.github.io/url-shortner/)**.
+
 Key principles applied:
 
 - **Package by feature** — related code lives together, not separated into technical layers
