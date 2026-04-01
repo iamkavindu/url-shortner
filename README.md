@@ -101,6 +101,7 @@ Schema is managed by Flyway. Migrations live in `src/main/resources/db/migration
 | `V2__create_magic_link_token_table.sql` | `magic_link_token` table — single-use UUID tokens with expiry, FK to users                |
 | `V3__create_url_mapping_table.sql`      | `url_mapping` table — short_code, original_url, owner_id, expires_at, click_count, status |
 | `V4__create_click_event_table.sql`      | `click_event` table — short_code, clicked_at, referrer, user_agent                        |
+| `V5__add_unique_active_url_per_owner.sql` | Unique partial index on `url_mapping (owner_id, original_url) WHERE status = 'ACTIVE'`  |
 
 jOOQ type-safe classes are generated from the schema at build time into `target/generated-sources/jooq` — never edit them manually.
 

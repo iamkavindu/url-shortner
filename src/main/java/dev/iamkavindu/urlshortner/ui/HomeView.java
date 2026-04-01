@@ -16,6 +16,8 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import dev.iamkavindu.urlshortner.auth.AuthenticatedUser;
 import dev.iamkavindu.urlshortner.auth.User;
+import dev.iamkavindu.urlshortner.shorturl.DuplicateUrlException;
+import dev.iamkavindu.urlshortner.shorturl.ShortCodeCollisionException;
 import dev.iamkavindu.urlshortner.shorturl.ShortUrl;
 import dev.iamkavindu.urlshortner.shorturl.ShortUrlService;
 import jakarta.annotation.security.PermitAll;
@@ -29,16 +31,13 @@ import org.springframework.beans.factory.annotation.Value;
 @PermitAll
 public class HomeView extends VerticalLayout {
 
-    private final ShortUrlService shortUrlService;
     private final transient User currentUser;
-    private final String baseUrl;
 
     public HomeView(
             AuthenticatedUser authenticatedUser,
             ShortUrlService shortUrlService,
             @Value("${app.base-url}") String baseUrl) {
-        this.shortUrlService = shortUrlService;
-        this.baseUrl = baseUrl;
+
         Optional<User> userOpt = authenticatedUser.get();
         this.currentUser = userOpt.orElse(null);
 
@@ -76,12 +75,12 @@ public class HomeView extends VerticalLayout {
         resultField.setWidthFull();
 
         Button copyButton = new Button(VaadinIcon.COPY.create());
-        copyButton.addClickListener(e -> {
+        copyButton.addClickListener(_ -> {
             String code = resultField.getValue();
             UI.getCurrent()
                     .getPage()
                     .executeJs("navigator.clipboard.writeText($0)", code)
-                    .then(r -> {
+                    .then(_ -> {
                         Notification notification = Notification.show("Copied to clipboard!");
                         notification.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
                     });
@@ -93,7 +92,7 @@ public class HomeView extends VerticalLayout {
 
         resultLayout.add(resultRow);
 
-        shortenButton.addClickListener(e -> {
+        shortenButton.addClickListener(_ -> {
             if (urlInput.getValue().isBlank()) {
                 Notification.show("Please enter a URL").addThemeVariants(NotificationVariant.LUMO_ERROR);
                 return;
@@ -109,15 +108,21 @@ public class HomeView extends VerticalLayout {
                 return;
             }
 
-            ShortUrl shortUrl = shortUrlService.shorten(urlInput.getValue(), expiryPicker.getValue(), currentUser.id());
-
-            // Assume the app domain is passed or constructed
-            String fullShortLink = baseUrl + "/" + shortUrl.shortCode();
-            resultField.setValue(fullShortLink);
-            resultLayout.setVisible(true);
-
-            urlInput.clear();
-            expiryPicker.clear();
+            try {
+                ShortUrl shortUrl =
+                        shortUrlService.shorten(urlInput.getValue(), expiryPicker.getValue(), currentUser.id());
+                String fullShortLink = baseUrl + "/" + shortUrl.shortCode();
+                resultField.setValue(fullShortLink);
+                resultLayout.setVisible(true);
+                urlInput.clear();
+                expiryPicker.clear();
+            } catch (DuplicateUrlException ex) {
+                Notification n = Notification.show("You already have an active short link for this URL.");
+                n.addThemeVariants(NotificationVariant.LUMO_ERROR);
+            } catch (ShortCodeCollisionException ex) {
+                Notification n = Notification.show("Could not generate a unique short link. Please try again.");
+                n.addThemeVariants(NotificationVariant.LUMO_ERROR);
+            }
         });
 
         container.add(formLayout, advancedSettings, resultLayout);

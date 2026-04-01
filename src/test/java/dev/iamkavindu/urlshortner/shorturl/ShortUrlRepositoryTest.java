@@ -2,6 +2,7 @@ package dev.iamkavindu.urlshortner.shorturl;
 
 import static dev.iamkavindu.urlshortner.jooq.Tables.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.iamkavindu.urlshortner.TestcontainersConfiguration;
 import java.time.LocalDate;
@@ -33,14 +34,35 @@ class ShortUrlRepositoryTest {
     }
 
     @Test
-    void create_generatesBase62ShortCode() {
+    void create_generatesSevenCharHashBasedShortCode() {
         ShortUrl result = repository.create("https://example.com", ownerId, null);
 
         assertThat(result).isNotNull();
-        assertThat(result.shortCode()).isNotBlank();
+        assertThat(result.shortCode()).hasSize(7);
         assertThat(result.originalUrl()).isEqualTo("https://example.com");
         assertThat(result.status()).isEqualTo("ACTIVE");
         assertThat(result.clickCount()).isZero();
+    }
+
+    @Test
+    void create_sameUrlByOwnerThrowsDuplicateUrlException() {
+        repository.create("https://collision.example.com", ownerId, null);
+
+        assertThatThrownBy(() -> repository.create("https://collision.example.com", ownerId, null))
+                .isInstanceOf(DuplicateUrlException.class);
+    }
+
+    @Test
+    void create_sameUrlByDifferentOwnersSucceeds() {
+        UUID otherId = UUID.randomUUID();
+        dsl.insertInto(USERS, USERS.ID, USERS.EMAIL)
+                .values(otherId, "other2-" + otherId + "@example.com")
+                .execute();
+
+        ShortUrl first = repository.create("https://shared.example.com", ownerId, null);
+        ShortUrl second = repository.create("https://shared.example.com", otherId, null);
+
+        assertThat(first.id()).isNotEqualTo(second.id());
     }
 
     @Test
